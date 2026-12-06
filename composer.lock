@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "1d9dbf6f09f03f0b01ff2ee57d7cdbd8",
+    "content-hash": "aa85994e1070da84d778b86ca3554f69",
     "packages": [
         {
             "name": "adhocore/json-comment",
@@ -121,11 +121,11 @@
         },
         {
             "name": "axolotl-pm/bedrock-protocol",
-            "version": "64.0.0+bedrock-1.26.60",
+            "version": "65.0.0+bedrock-1.26.70",
             "dist": {
                 "type": "path",
                 "url": "deps/pmmp-updater/packages/bedrock-protocol",
-                "reference": "c66056e6b0943f26d008abf3dd6e9cf1f3182cde"
+                "reference": "a61ef88b6cc6406969dc32c89a667332049bf76e"
             },
             "require": {
                 "ext-encoding": "~1.0.0",
