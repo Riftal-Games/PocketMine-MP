@@ -72,11 +72,18 @@ jobs:
       - name: Run ShellCheck
         uses: ludeeus/action-shellcheck@2.0.0
         with:
-          # build/php is a vendored git submodule (axolotl-pm/PHP-Binaries),
-          # not ours to fix or annotate. tests/plugins/DevTools and
-          # examples/plugins/ExamplePlugin are submodules too but carry no
+          # build/php (axolotl-pm/PHP-Binaries) and deps/pmmp-updater are
+          # submodules, so a finding in their scripts is fixed in their own
+          # repositories, not here. This checkout inits no submodules, but
+          # runner workspaces persist, and the pmmp-updater action another job
+          # runs leaves deps/pmmp-updater populated.
+          # tests/plugins/DevTools and examples/plugins/ExamplePlugin carry no
           # shell scripts, so they never reach the scan either way.
-          ignore_paths: build/php
+          ignore_paths: build/php deps/pmmp-updater
+          # ShellCheck 0.12.0 reads .editorconfig as its own config for every
+          # file it checks, and its parser rejects the valid `root = yes`
+          # preamble with SC1134, so no scan scope can keep it out.
+          version: v0.11.0
 
   actionlint:
     name: actionlint
