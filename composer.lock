@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "389fd49aad73a9d4fe0ad3b7b32639c6",
+    "content-hash": "a6f9bc539d2ddea9590fbc6a36318e7b",
     "packages": [
         {
             "name": "adhocore/json-comment",
@@ -85,11 +85,11 @@
         },
         {
             "name": "axolotl-pm/bedrock-data",
-            "version": "6.12.0+bedrock-1.26.70",
+            "version": "6.13.0+bedrock-1.26.70",
             "dist": {
                 "type": "path",
                 "url": "deps/pmmp-updater/packages/bedrock-data",
-                "reference": "d185b9883321382672c58708ae78efc271870c9f"
+                "reference": "e2f26f810348b5b971436804f24f293c1625cc64"
             },
             "type": "library",
             "license": [
