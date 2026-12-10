@@ -846,6 +846,8 @@ final class VanillaBlockMappings{
 			->properties([
 				$commonProperties->horizontalFacingCardinal,
 				new IntProperty(StateNames::REPEATER_DELAY, 0, 3, fn(RedstoneRepeater $b) => $b->getDelay(), fn(RedstoneRepeater $b, int $v) => $b->setDelay($v), offset: 1),
+				//repeater locking is not implemented, so a saved lock of either value is accepted and dropped
+				new DummyProperty(StateNames::LOCKED, false),
 			])
 		);
 		$reg->mapFlattenedId(FlattenedIdModel::create(Blocks::REDSTONE_COMPARATOR())

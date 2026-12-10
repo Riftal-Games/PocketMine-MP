@@ -21,7 +21,7 @@
          "options": {
             "symlink": false,
             "versions": {
-               "axolotl-pm/bedrock-data": "6.10.0+bedrock-1.26.60"
+               "axolotl-pm/bedrock-data": "6.11.0+bedrock-1.26.70"
             }
          }
       },
@@ -31,7 +31,7 @@
          "options": {
             "symlink": false,
             "versions": {
-               "axolotl-pm/bedrock-block-upgrade-schema": "5.5.0"
+               "axolotl-pm/bedrock-block-upgrade-schema": "5.6.0"
             }
          }
       },
@@ -75,8 +75,8 @@
       "ext-zlib": ">=1.2.11",
       "composer-runtime-api": "^2.0",
       "adhocore/json-comment": "~1.2.0",
-      "axolotl-pm/bedrock-block-upgrade-schema": "~5.5.0+bedrock-1.26.60",
-      "axolotl-pm/bedrock-data": "~6.10.0+bedrock-1.26.60",
+      "axolotl-pm/bedrock-block-upgrade-schema": "~5.6.0+bedrock-1.26.70",
+      "axolotl-pm/bedrock-data": "~6.11.0+bedrock-1.26.70",
       "axolotl-pm/bedrock-item-upgrade-schema": "~1.20.0+bedrock-1.26.60",
       "axolotl-pm/bedrock-protocol": "~65.0.0+bedrock-1.26.70",
       "axolotl-pm/nethernet": "^0.3.1",
