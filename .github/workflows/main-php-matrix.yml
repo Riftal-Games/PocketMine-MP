@@ -196,10 +196,13 @@ jobs:
       - name: Update generated code
         run: composer update-codegen
 
+      # deps/pmmp-updater is a gitlink nothing builds from. This checkout
+      # inits no submodules, but runner workspaces persist and can hold it
+      # at another commit from earlier runs, which is not codegen drift.
       - name: Verify code is unchanged
         run: |
-          git diff
-          git diff --quiet
+          git diff -- . ':(exclude)deps/pmmp-updater'
+          git diff --quiet -- . ':(exclude)deps/pmmp-updater'
 
       - name: Check for generated code files colliding with src files
         run:
