@@ -39,11 +39,6 @@ jobs:
     - name: Create data directories
       run: mkdir ./docker/test_data
 
-    - name: Check out the pmmp-updater packages
-      uses: ./.github/actions/pmmp-updater
-      with:
-        token: ${{ secrets.PMMP_UPDATER_READ_TOKEN }}
-
     # No step timeout survived a wedge for hours at the job's 360-minute
     # default (issue #79). A build that compiles build/php from scratch took
     # 33 minutes to load the image in run 43516750168, and a fresh or pruned

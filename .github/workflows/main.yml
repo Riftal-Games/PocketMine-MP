@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php: ["8.1", "8.2", "8.3", "8.4", "8.5"]
+        php: ["8.1", "8.2", "8.3", "8.4", "8.5", "8.6"]
 
     uses: ./.github/workflows/main-php-matrix.yml
     with:
@@ -75,8 +75,8 @@ jobs:
           # build/php (axolotl-pm/PHP-Binaries) and deps/pmmp-updater are
           # submodules, so a finding in their scripts is fixed in their own
           # repositories, not here. This checkout inits no submodules, but
-          # runner workspaces persist, and the pmmp-updater action another job
-          # runs leaves deps/pmmp-updater populated.
+          # runner workspaces persist and still hold deps/pmmp-updater from
+          # earlier runs.
           # tests/plugins/DevTools and examples/plugins/ExamplePlugin carry no
           # shell scripts, so they never reach the scan either way.
           ignore_paths: build/php deps/pmmp-updater
