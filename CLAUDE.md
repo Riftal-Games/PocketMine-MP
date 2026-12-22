@@ -18,7 +18,7 @@ Every change must help ship the next protocol version, or fix a boot or a join. 
 
 Today the only file under `src/` that differs from upstream is `VersionInfo.php`. The rest of our difference is CI, the Docker image, three documents and these instructions. Run `/diff-audit` before `riftal-infra` pins a new core commit.
 
-- `src/`, `generated/` and `resources/` change by merging upstream. The parent workspace blocks hand edits to all three. A protocol fix that cannot wait for upstream needs `steward` first.
+- `src/`, `generated/` and `resources/` change by merging upstream, not by hand. In a session opened in the parent workspace, deny rules on the Edit tool in its `.claude/settings.json` refuse a hand edit to all three. Nothing refuses it in a session opened here, so keep the rule yourself. A protocol fix that cannot wait for upstream needs `steward` first.
 - `generated/` is the output of `composer update-codegen`. Never write it by hand; CI regenerates it and compares.
 - If a plugin truly cannot do something, the answer is the smallest possible event or hook here, never the feature. Ask `steward`.
 
