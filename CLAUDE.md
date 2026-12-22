@@ -1,116 +1,70 @@
 # pmmp-core
 
-This is the RiftalGames server fork. It exists for one reason: to speak the current Minecraft Bedrock protocol. Nothing else belongs here.
+The RiftalGames server fork of PocketMine-MP. It exists for one reason: to speak the current Minecraft Bedrock protocol. LGPL-3.0.
 
-Base: `axolotl-pm/PocketMine-MP` 5.49.1, a community continuation of PMMP 5.44.3 after pmmp/PocketMine-MP was archived on 2026-07-09. LGPL-3.0. Our work lives on the `riftal` branch.
+The parent workspace's [CLAUDE.md](../CLAUDE.md) holds what every repository shares: the hard rules, who decides, git, comments, this PC, how to talk to Nasir. This file adds what is specific here.
+
+**This repository is public**, as `Riftal-Games/PocketMine-MP` on GitHub. No addresses, local paths, account names, player details or secrets in any file, commit or pull request. CI runs on our own machine, so never approve a workflow run for an outsider's pull request: it would run their code there.
 
 ## The only rule that matters
 
-**No game logic, ever.** Ranks, mines, riots, economy, gangs, plots: none of it touches this repo. All game logic lives in plugins, in `riftal-game`. If you are about to write a feature here, you are in the wrong workspace. Close this one and open `riftal-game`.
+**No game logic, ever.** Ranks, mines, riots, economy, gangs and plots live in plugins, in `riftal-game`. If you are about to write a feature here, you are in the wrong repository. Once the core carries gameplay, an upstream update that should take hours takes weeks.
 
-The reason is swappability. The moment core carries gameplay, we can no longer rebase onto a different fork base or take an upstream update cleanly, and a protocol drop that should cost days starts costing weeks.
+The server also never creates items. Nothing here may change what a block drops or add a way to get an item.
 
-## Keep the diff minimal
+## Keep the difference small
 
-Every change here must answer one question:
+Every change must help ship the next protocol version, or fix a boot or a join. No tidy-ups, refactors, style fixes, or vanilla features that no design mechanic needs.
 
-> Does this help ship the next protocol version faster?
+Today the only file under `src/` that differs from upstream is `VersionInfo.php`. The rest of our difference is CI, the Docker image, three documents and these instructions. Run `/diff-audit` before `riftal-infra` pins a new core commit.
 
-If the answer is no, it does not go in. That includes tidy-ups, refactors, style fixes, and vanilla content parity work. Content parity with vanilla is explicitly skipped unless a mechanic the design plan depends on is broken without it.
+- `src/`, `generated/` and `resources/` change by merging upstream, not by hand. In a session opened in the parent workspace, deny rules on the Edit tool in its `.claude/settings.json` refuse a hand edit to all three. Nothing refuses it in a session opened here, so keep the rule yourself. A protocol fix that cannot wait for upstream needs `steward` first.
+- `generated/` is the output of `composer update-codegen`. Never write it by hand; CI regenerates it and compares.
+- If a plugin truly cannot do something, the answer is the smallest possible event or hook here, never the feature. Ask `steward`.
 
-Acceptable changes:
+## Where it stands
 
-- Protocol implementation and packet handling
-- Build tooling, CI, and the release/tag process
-- Configuration defaults required by our deployment, for example proxy-related settings
-- Bug fixes that block a boot or a join
+- Our version: **PocketMine 5.53.0, Bedrock 1.26.70, protocol 2259.** One protocol version at a time, no compatibility layer.
+- The Bedrock libraries (`axolotl-pm/bedrock-protocol` 65.0.0 and its siblings) come from Packagist, exactly as upstream's `composer.json` and `composer.lock` resolve them.
+- `deps/pmmp-updater` is still recorded as a submodule. No build or test reads it.
+- To confirm the number, read `CURRENT_PROTOCOL` in `vendor/axolotl-pm/bedrock-protocol/src/ProtocolInfo.php` after `composer install`. CI pins it in `.github/workflows/reachable-smoke.sh` as `EXPECTED_PROTOCOL`, so it never changes unnoticed.
+- The same protocol number does not mean the same blocks and items. Those come from `bedrock-data` and the upgrade schemas, which move with it.
 
-Run `/diff-audit` before any release tag to confirm nothing else crept in.
-
-## Remotes
+## Remotes and branches
 
 | Remote | Points at | Use |
 |---|---|---|
-| `origin` | `git@github.com:Riftal-Games/pmmp-core.git` | Our fork. Private. |
-| `upstream` | `axolotl-pm/PocketMine-MP` | Where protocol updates come from. Fetch before doing protocol work by hand. |
-| `pmmp` | `pmmp/PocketMine-MP` (archived) | True vanilla 5.44.3 baseline, for measuring total drift. |
+| `origin` | `Riftal-Games/PocketMine-MP` | Our fork |
+| `upstream` | `axolotl-pm/PocketMine-MP` | The living continuation of PMMP. New versions come from its `stable` |
+| `pmmp` | `pmmp/PocketMine-MP` (archived) | The last original release, 5.44.3 |
 
-## Branches
-
-Working-branch names follow PMMP's own conventions, per `CONTRIBUTING.md`. Our mainline does not, and that is deliberate.
+A new clone has only `origin`; add the other two for an update or an audit.
 
 | Branch | Role |
 |---|---|
-| `riftal` | Our mainline. Default on `origin`. Merged up to upstream `5.49.1`, with our fork's files on top of it. |
-| `stable` | Read-only mirror of `upstream/stable`. It is how we see how far upstream has moved. Never commit to it. |
-| `bedrock-<version>` | Protocol work. Cut from `riftal`, merged back into it. |
-| `feat/<name>` | Feature work, which here means build tooling and deployment config. Game logic is forbidden, so there is little else it can be. |
-| `experimental/<name>` | Spikes that may be thrown away. |
+| `riftal` | Our mainline, and the pull request base |
+| `bedrock-<version>` | A protocol update, cut from `riftal` |
+| `core/<issue>-<slug>` | Everything else |
 
-We do **not** run PMMP's `minor-next` and `major-next` release lines. Those exist to version a public plugin API across compatibility levels for thousands of consumers. This fork has one consumer and keeps game logic out of core, so both branches would sit empty while still needing to be kept in sync.
-
-The mainline is not called `stable` because that name is taken by the upstream mirror above, and because `/diff-audit` rests on `upstream/stable...riftal` being unambiguous at a glance. That check gets run under release pressure.
-
-Decided 2026-08-26. See `../docs/decision-log.md`.
-
-## Versioning
-
-Protocol changes ship as a new **minor** version, never a patch. PMMP's rule, and the reason is ours too: a protocol change forces every player to update their client, which is a disruption a patch release is not allowed to cause.
-
-## Protocol position
-
-Verified 2026-09-27 by reading `ProtocolInfo.php` at each ref in `axolotl-pm/BedrockProtocol`, and the 1.26.60 row on 2026-11-01 from the `ProtocolInfo.php` inside the built image's phar.
-
-| Bedrock | Protocol | Where |
-|---|---|---|
-| 1.26.40 | 2168 | upstream 5.45.0, protocol lib 59.0.1 |
-| 1.26.44 | 2168 | upstream 5.46.0 and 5.46.1, protocol lib 60.0.0 |
-| 1.26.45 | 2169 | upstream 5.47.0 carried in 5.48.0, protocol lib 61.0.0 |
-| 1.26.50 | 2193 | upstream 5.49.1, protocol lib 62.0.0 |
-| 1.26.60 | 2225 | upstream 5.51.0, protocol lib 64.0.0 |
-| 1.26.70 | 2259 | this build, `riftal`, upstream stable after 5.53.0, protocol lib 65.0.0 |
-
-PMMP's final release 5.44.3 was Bedrock 1.26.30, protocol 1001.
-
-2168 to 2169 is the first break a client can feel. A 2169 client is refused at `InitialConnection-13` by a 2168 server, which is what happened to Nasir on 2026-09-13 and what moved this fork to 26.45. 26.45 rolled out per platform, so serving 2169 shuts out anyone whose platform is still on 26.44 until it updates. Nasir made that call; see `../docs/decision-log.md`.
-
-Confirm the live number before acting on it. Read `CURRENT_PROTOCOL` and `MINECRAFT_VERSION_NETWORK` from `vendor/axolotl-pm/bedrock-protocol/src/ProtocolInfo.php` after `composer install`, the exact source this build installs.
-
-The Bedrock protocol libraries come from Packagist as upstream `axolotl-pm` resolves them, through `composer.json` and `composer.lock` taken from upstream (Nasir, 2026-12-11, #300: "Please just merge from upstream!"). `deps/pmmp-updater` is still recorded as a submodule but nothing in the build reads it.
-
-We support a single protocol version at a time. There is no multi-version compatibility layer and we are not adding one. The accepted cost is 1 to 3 days of downtime per Bedrock minor release.
-
-## Workflow
-
-- New Bedrock version: merge upstream `axolotl-pm` stable into `riftal`, through the steward. Bring a version in by merge, never rebase.
-- Before tagging: run `/diff-audit`.
-- Protocol updates are priority one on this project. They preempt everything else.
+An upstream update is **merged with a merge commit**, never rebased or squashed: squashing loses the shared history, and the next update then conflicts with itself. Our own changes are squashed like everywhere else.
 
 ## Build and test
 
-**Everything builds and runs in a container.** Decided 2026-08-23, see `../docs/decision-log.md`. Nothing is installed on the host, and nothing should be. Requesting a host PHP install is the wrong answer, always.
+Everything runs in containers. Nothing is installed on Windows.
 
-`docker/Dockerfile` does the work. Its first stage runs `build/php/compile.sh` to produce the PMMP PHP binary with the extensions this server needs: pmmpthread, leveldb, chunkutils2, crypto, encoding, igbinary, morton, yaml. System PHP has none of them and will never work. The second stage runs composer and builds the phar. The third is a slim runtime.
+- `git submodule update --init build/php` first. A fresh clone leaves it empty and the image build then fails at once. It points at `axolotl-pm/PHP-Binaries`; leave the pin where upstream has it.
+- `docker/Dockerfile` has three stages: compile PHP with the extensions the server needs, build the phar, slim runtime. Do not merge them: the PHP stage takes 20 to 40 minutes and is reused only while it stands alone. System PHP lacks the extensions and never works.
+- The build needs `GIT_HASH`. The full command is in `riftal-infra`'s `/dev-stack`.
+- Every stage starts from `ubuntu:24.04` pinned by digest, and CI checks that. `tini` is process 1 because a crashed PHP as process 1 never exits.
+- `vendor/bin/phpstan analyze` and `vendor/bin/phpunit tests/phpunit` run in CI on every supported PHP version. In a local container, use the image's own PHP.
+- CI also builds the image, boots it, loads a plugin, replaces the container and pings it. Its scripts each have a `*.selftest.sh` that shows they can fail: change both together.
+- `docs/**` links are checked, and a line number into another document fails.
+- Clients join over NetherNet, which needs the `webrtc` extension. Without it the server still starts and answers pings on RakNet, so a check guards it (`check-nethernet-available.sh`).
+- Before a version ships, a real client on that version joins, walks outdoors by day, and breaks and places a block. A ping proves none of that.
 
-That PHP stage is deliberately separate so a source change does not recompile PHP. Do not merge the stages. The first build takes roughly 20 to 40 minutes; later ones reuse the layer.
+`git config core.filemode false` stops Windows from showing shell scripts as changed. A new script then needs `git update-index --chmod=+x <file>`.
 
-The build image is the artifact. Every instance in production runs this same image by immutable tag, so a build that works here works there by construction.
+## Skills
 
-Locally the container CLI is `wslc`, which is what Nasir's Windows machine has. Nothing in the Dockerfile may depend on it, because production does not have it.
-
-Run `composer install`, `vendor/bin/phpstan analyze`, and `vendor/bin/phpunit tests/phpunit` inside a container built from the PHP stage, not on a host.
-
-Boot test before every tag: start the container, join with a real Bedrock client on the target version through the proxy, confirm chunk load and block break, stop cleanly.
-
-### Known gaps
-
-- `build/php` is a submodule and a fresh clone leaves it empty. The first build stage copies `build/php/compile.sh`, so the image build fails immediately until `git submodule update --init --recursive` is run.
-- `build/php` is pinned to a commit of the archived `pmmp/php-build-scripts`. It builds the extension versions `axolotl-pm` 5.49.1 expects; 5.45.0 through 5.49.1 left the pin alone.
-- Four shell scripts show as modified, mode 100755 to 100644, from a Windows checkout dropping the exec bit. `git config core.filemode false` clears it.
-
-## Communication style
-
-Direct and concise. Short points, minimal words.
-Never use em dashes.
-Answer what was asked. No unrequested analysis.
-When you need a decision, ask one clear question with options.
+- `/protocol-update` for this repository's part of a new Bedrock version. The parent's `/bedrock-update` runs the whole job.
+- `/diff-audit` to check that only protocol, build and CI differ from upstream

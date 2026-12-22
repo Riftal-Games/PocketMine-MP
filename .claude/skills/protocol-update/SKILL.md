@@ -1,54 +1,62 @@
 ---
 name: protocol-update
-description: The pmmp-core side of a Bedrock protocol update. The update itself runs in pmmp-updater; this covers the core changes it needs, the submodule bump and the version tag. Use when pmmp-updater's /protocol-update reaches its core stage, or when someone asks to update this fork to a new Bedrock version.
-when_to_use: A new Bedrock version is being brought in and pmmp-updater has produced its packages, or a session opened in pmmp-core is asked to update the protocol.
+description: The core's part of a new Minecraft Bedrock version - merge upstream's release, keep our files, move the expected protocol number and prove it with a real client. Use when the core has to speak a new Bedrock version.
+when_to_use: A new Bedrock version is out or announced and the core has to follow, or the parent's /bedrock-update reaches its core step.
 ---
 
-# Protocol update: the core side
+# Protocol update: the core
 
-The protocol libraries this fork runs on live in `Riftal-Games/pmmp-updater`, and so does the update procedure: `/protocol-update` there, from Mojang's first preview through docs diff, packet code, BDS data and upgrade schemas. No upstream maintainer is consulted (Nasir, 2026-11-01, `../docs/decision-log.md`).
+The parent's `/bedrock-update` runs the whole job: measuring the gap, telling players, this step, shipping. Here you change only the core.
 
-If you were asked to update the protocol from here, open `../pmmp-updater` and run its `/protocol-update`. This skill is only for the steps that change this repository.
+## 1. Choose the source
 
-## 1. Branch
-
-`bedrock-<version>`, cut from `riftal`. Never merge it before Mojang releases the version.
-
-## 2. Point at the new packages
-
-While the packages are still on pmmp-updater's `bedrock-<version>` branch, move the submodule to that branch's head:
-
-```
-git -C deps/pmmp-updater fetch origin bedrock-<version>
-git -C deps/pmmp-updater checkout FETCH_HEAD
-git add deps/pmmp-updater
+```bash
+git fetch upstream
+git log --oneline origin/riftal..upstream/stable
 ```
 
-Then update `composer.json`:
-- the four `options.versions` entries under `repositories`;
-- the `require` constraints.
+- **Upstream has released the version on `stable`:** merge it. That is how 1.26.70 came in (Nasir, 2026-12-11).
+- **It has not:** ask `steward` whether to wait or to build the version in `pmmp-updater`. Nasir has not settled one route for later versions. The core reads its packages from Packagist now, so that route also needs its own plan for getting `pmmp-updater`'s packages into this build. The `deps/pmmp-updater` submodule does nothing by itself.
 
-Run `composer update axolotl-pm/bedrock-block-upgrade-schema axolotl-pm/bedrock-data axolotl-pm/bedrock-item-upgrade-schema axolotl-pm/bedrock-protocol --ignore-platform-reqs --no-install` in a PHP container, never on the host.
+Name the source in the pull request.
 
-## 3. Core changes (steward, `src/` is gated)
+## 2. Merge
 
-1. `src/data/bedrock/block` and `src/data/bedrock/item` for new or changed types, then `composer update-codegen`.
-2. `src/data/bedrock/WorldDataVersions.php`: `LAST_OPENED_IN` and `NETWORK` every version, `BLOCK_STATES` often, `CHUNK`, `SUBCHUNK` and `STORAGE` rarely.
-3. `vendor/bin/phpstan analyze` until clean, `vendor/bin/phpunit tests/phpunit` until green, in the PHP-stage container.
-4. `.github/workflows/reachable-smoke.sh`: move `EXPECTED_PROTOCOL` to the new number, deliberately. That pin exists so a protocol change is never silent.
+On a branch `bedrock-<version>`, cut from `riftal`:
 
-## 4. Verify
+```bash
+git merge upstream/stable
+```
 
-The image builds from the branch. The server reaches Done with every plugin and no exception. The pong advertises the new protocol. A bot scenario passes once the bots speak the version. A real client on this PC joins, breaks and places a block, and rejoins after a restart with no upgrade errors.
+Merge upstream's release, not a random later commit: `src/VersionInfo.php` should name the version, with `IS_DEVELOPMENT_BUILD` false. Never rebase.
 
-## 5. Merge and tag
+In a conflict:
 
-Once Mojang has released the version and pmmp-updater has tagged `v<version>`:
-1. Move the submodule to that tag.
-2. Bump `BASE_VERSION` in `src/VersionInfo.php` by a **minor** step.
-3. Open the PR from `bedrock-<version>` to `riftal`, for the steward to merge. Merge, never rebase.
-4. Run `/diff-audit` before tagging the release.
+- `src/`, `generated/`, `resources/`, `composer.json`, `composer.lock`, `build/php`: take upstream's side whole.
+- `.github/`, `docker/`, `docs/`, `CLAUDE.md`, `.claude/`: keep ours, then read what upstream changed there. A new PHP version, extension or build step is needed.
+- A workflow upstream added: check what it triggers on, and that it belongs on our runners.
+
+Then:
+
+1. Move `EXPECTED_PROTOCOL` in `.github/workflows/reachable-smoke.sh` to the new number.
+2. Update "Where it stands" in `CLAUDE.md`.
+3. Run `/diff-audit` on the branch.
+
+## 3. Prove it
+
+- [ ] CI is green: PHPStan, PHPUnit, codegen, image build, boot, plugin load, container replacement, and the ping with the new number.
+- [ ] Every `riftal-game` plugin passes its checks against the new core, and the server reaches `Done (` with all of them and no error line.
+- [ ] The image under test is the one just built. 1.26.70 was once judged on an old image that still held 1.26.60's blocks. Check the image id.
+- [ ] A real client on the new version joins and walks **outdoors by day**. Compare pictures with the old version: blocks, items, lighting. Wrong block data loads without an error and looks fine in a dark cell.
+- [ ] It breaks and places a block, opens a menu, leaves, and comes back after a server restart with everything in place.
+- [ ] A copy of an existing world, never the original, opens without upgrade errors.
+
+## 4. Merge the pull request
+
+Merge it with a merge commit, after a review and green CI at that head. The parent's `devtools/ops/merge.js` sees that the branch merges upstream and uses one; every other pull request here is squashed. Never before Mojang has released the version: our players would be locked out.
+
+Then `riftal-infra` pins the new commit in `images/core-image.sha`, and `riftal-game` moves the core version its plugins are checked against. The live update belongs to `riftal-infra`'s `/deploy-release`. It ships alone, never together with gameplay, and has no way back once players have updated.
 
 ## Rules
 
-Nothing here is a reason to add game logic. A protocol change that tempts you to implement a vanilla mechanic goes to the design plan first.
+A protocol change that tempts you to write a vanilla mechanic goes to the design plan first.
