@@ -53,7 +53,7 @@ Then:
 
 ## 4. Merge the pull request
 
-Merge it with a merge commit, after a review and green CI at that head. The parent's `devtools/ops/merge.js` always squashes, so it does not fit this one pull request: say so when you hand it over. Never before Mojang has released the version: our players would be locked out.
+Merge it with a merge commit, after a review and green CI at that head. The parent's `devtools/ops/merge.js` sees that the branch merges upstream and uses one; every other pull request here is squashed. Never before Mojang has released the version: our players would be locked out.
 
 Then `riftal-infra` pins the new commit in `images/core-image.sha`, and `riftal-game` moves the core version its plugins are checked against. The live update belongs to `riftal-infra`'s `/deploy-release`. It ships alone, never together with gameplay, and has no way back once players have updated.
 
